@@ -33,9 +33,10 @@ export function useSendTransaction() {
       setIsSending(true);
       try {
         const result = await txClient.sendTransaction([...instructions]);
-        mutate((key: unknown) =>
-          Array.isArray(key) &&
-          (key[0] === "balance" || key[0] === "journal-entry")
+        mutate(
+          (key: unknown) =>
+            Array.isArray(key) &&
+            (key[0] === "balance" || key[0] === "journal-entry")
         );
         return result.context.signature;
       } finally {

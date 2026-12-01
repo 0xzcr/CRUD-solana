@@ -1,6 +1,6 @@
 # crud-solana
 
-Next.js starter with Tailwind CSS, `@solana/kit`, and an Anchor vault program example.
+An on-chain journal: each wallet keeps one entry (a title and a message) in its own PDA and can create, read, update and delete it. Anchor program plus a Next.js app on `@solana/kit`.
 
 ## Getting Started
 
@@ -14,14 +14,14 @@ npm run setup   # Builds the Anchor program and generates the TypeScript client
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), connect your wallet, and interact with the vault.
+Open [http://localhost:3000](http://localhost:3000), connect a wallet on devnet, and write an entry. The program is already deployed to devnet at `BCvGiMVtUHoeL8iJ7Hj7PuARpxX1XeQA4MsjDmmYT4FF`, so `npm run dev` alone is enough to use it; `npm run setup` is only needed after changing the program.
 
 ## What's Included
 
 - **Wallet connection** via wallet-standard with auto-discovery and dropdown UI
 - **Cluster switching** — devnet, testnet, mainnet, and localnet from the header
 - **Wallet balance** display with airdrop button (devnet/testnet/localnet)
-- **SOL Vault program** — deposit and withdraw SOL from a personal PDA vault
+- **Journal program** — `create_entry`, `update_entry`, `delete_entry` on a PDA seeded by `journal_entry` + the owner; only the owner can change it, deleting refunds the rent, and titles (32 bytes) and messages (1000 bytes) are length-checked on-chain
 - **Toast notifications** with explorer links for every transaction
 - **Error handling** — human-readable messages for common Solana and program errors
 - **Codama-generated client** — type-safe program interactions using `@solana/kit`
@@ -47,9 +47,9 @@ Open [http://localhost:3000](http://localhost:3000), connect your wallet, and in
 │   │   ├── grid-background.tsx  # Solana-branded decorative grid
 │   │   ├── providers.tsx        # Wallet + theme providers
 │   │   ├── theme-toggle.tsx     # Light/dark mode toggle
-│   │   ├── vault-card.tsx       # Vault deposit/withdraw UI
+│   │   ├── journal-card.tsx     # Create / edit / delete form
 │   │   └── wallet-button.tsx    # Wallet connect/disconnect dropdown
-│   ├── generated/vault/        # Codama-generated program client
+│   ├── generated/counter/      # Codama-generated program client
 │   ├── lib/
 │   │   ├── wallet/             # Wallet-standard connection layer
 │   │   │   ├── types.ts        # Wallet types
@@ -58,15 +58,15 @@ Open [http://localhost:3000](http://localhost:3000), connect your wallet, and in
 │   │   │   └── context.tsx     # WalletProvider + useWallet() hook
 │   │   ├── hooks/
 │   │   │   ├── use-balance.ts  # SWR-based balance fetching
+│   │   │   ├── use-journal-entry.ts  # Reads the wallet's entry
 │   │   │   └── use-send-transaction.ts  # Transaction send with loading state
-│   │   ├── cluster.ts          # Cluster endpoints + RPC factory
+│   │   ├── solana-client.ts    # Cluster endpoints + RPC factory
 │   │   ├── lamports.ts         # SOL/lamports conversion
-│   │   ├── send-transaction.ts # Transaction build + sign + send pipeline
 │   │   ├── errors.ts           # Transaction error parsing
 │   │   └── explorer.ts         # Explorer URL builder + address helpers
 │   └── page.tsx                # Main page
 ├── anchor/                     # Anchor workspace
-│   └── programs/vault/         # Vault program (Rust)
+│   └── programs/counter/       # Journal program (Rust) and its LiteSVM tests
 └── codama.json                 # Codama client generation config
 ```
 
@@ -93,9 +93,9 @@ To test against a local validator instead of devnet:
 
 3. **Switch to localnet** in the app using the cluster selector in the header.
 
-## Deploy Your Own Vault
+## Deploy Your Own Copy
 
-The included vault program is already deployed to devnet. To deploy your own:
+The journal program is already deployed to devnet. To deploy your own:
 
 ### Prerequisites
 
@@ -144,7 +144,18 @@ npm run anchor-build   # Build the program first
 npm run anchor-test    # Run tests
 ```
 
-The tests are in `anchor/programs/vault/src/tests.rs` and automatically use the program ID from `declare_id!`.
+The tests are in `anchor/programs/counter/src/tests.rs`. They run the built `counter.so` and cover create → update → delete (with the rent refund), one entry per wallet, another wallet trying to edit or delete your entry, and the length limits.
+
+Without a local Solana toolchain, build and test in Docker:
+
+```bash
+docker run --rm -v "$PWD/anchor":/workdir -w /workdir solanafoundation/anchor:v0.32.1 sh -c \
+  "cargo build-sbf --manifest-path programs/counter/Cargo.toml --sbf-out-dir target/deploy && anchor idl build -p counter -o target/idl/counter.json && cargo test"
+```
+
+This uses `cargo build-sbf` rather than `anchor build`. Without the program's deploy keypair in `target/deploy/`, Anchor 0.32 makes a new one and rewrites `declare_id!` and `Anchor.toml` to its address, so the build no longer matches the deployed program.
+
+The crate is named `counter` because the committed client in `app/generated/counter` (and `codama.json`) uses that IDL name.
 
 ## Regenerating the Client
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useWallet } from "../lib/wallet/context";
 import { useSendTransaction } from "../lib/hooks/use-send-transaction";
@@ -28,20 +28,26 @@ export function JournalCard() {
   const [message, setMessage] = useState("");
   const [isEditing, setIsEditing] = useState(false);
 
-  useEffect(() => {
-    if (entry && !isEditing) {
-      setTitle(entry.data.title);
-      setMessage(entry.data.message);
-    }
-  }, [entry, isEditing]);
-
-  useEffect(() => {
+  // When the entry goes away (deleted, or another wallet), clear the form. Done during
+  // render rather than in an effect, React's pattern for resetting state when data changes.
+  const [previousEntry, setPreviousEntry] = useState(entry);
+  if (entry !== previousEntry) {
+    setPreviousEntry(entry);
     if (!entry) {
       setTitle("");
       setMessage("");
       setIsEditing(false);
     }
-  }, [entry]);
+  }
+
+  // the form starts from the stored entry each time editing begins
+  const startEditing = () => {
+    if (entry) {
+      setTitle(entry.data.title);
+      setMessage(entry.data.message);
+    }
+    setIsEditing(true);
+  };
 
   const showTxSuccess = useCallback(
     (label: string, signature: string) => {
@@ -124,8 +130,8 @@ export function JournalCard() {
         <div className="space-y-1">
           <p className="text-lg font-semibold">Journal CRUD</p>
           <p className="text-sm text-muted">
-            Connect your wallet to create, read, update, and delete your on-chain
-            journal entry.
+            Connect your wallet to create, read, update, and delete your
+            on-chain journal entry.
           </p>
         </div>
         <div className="rounded-lg bg-cream/50 p-4 text-center text-sm text-muted">
@@ -165,7 +171,9 @@ export function JournalCard() {
             <p className="mt-1 text-xl font-semibold">{entry.data.title}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted">Message</p>
+            <p className="text-xs uppercase tracking-wide text-muted">
+              Message
+            </p>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
               {entry.data.message}
             </p>
@@ -177,7 +185,7 @@ export function JournalCard() {
           )}
           <div className="flex flex-wrap gap-3 pt-1">
             <button
-              onClick={() => setIsEditing(true)}
+              onClick={startEditing}
               disabled={formDisabled}
               className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
             >

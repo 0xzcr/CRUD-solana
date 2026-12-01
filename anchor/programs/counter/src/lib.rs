@@ -1,9 +1,12 @@
-// Fix: `#![...]` is the inner-crate attribute syntax; `#1[...]` is invalid and prevents compilation.
 #![allow(clippy::result_large_err)]
 
 use anchor_lang::prelude::*;
 
 declare_id!("BCvGiMVtUHoeL8iJ7Hj7PuARpxX1XeQA4MsjDmmYT4FF");
+
+/// Byte limits, matching the form in app/components/journal-card.tsx
+pub const TITLE_MAX: usize = 32;
+pub const MESSAGE_MAX: usize = 1000;
 
 #[program]
 pub mod counter {
@@ -11,8 +14,8 @@ pub mod counter {
 
     // instruction called to create_entry
     pub fn create_entry(ctx: Context<CreateEntry>, title: String, message: String) -> Result<()> {
+        check_lengths(&title, &message)?;
         let journal_entry = &mut ctx.accounts.journal_entry;
-        // Fix: Signer exposes `key()` (Pubkey), not a `.key` field.
         journal_entry.owner = ctx.accounts.owner.key();
         journal_entry.title = title;
         journal_entry.message = message;
@@ -20,17 +23,33 @@ pub mod counter {
     }
     // instruction called to update_entry
     pub fn update_entry(ctx: Context<UpdateEntry>, title: String, message: String) -> Result<()> {
+        check_lengths(&title, &message)?;
         let journal_entry = &mut ctx.accounts.journal_entry;
         journal_entry.title = title;
         journal_entry.message = message;
         Ok(())
     }
     // instruction called to delete_entry
-    // Fix: removed unused `title` arg — PDA no longer depends on title, so it was dead input.
-    // Fix: empty body is correct here — `close = owner` on DeleteEntry handles account closure and rent return.
+    // the body is empty on purpose: `close = owner` on DeleteEntry closes the account and refunds its rent
     pub fn delete_entry(_ctx: Context<DeleteEntry>) -> Result<()> {
         Ok(())
     }
+}
+
+/// max_len only sizes the account as a whole, so a 40-byte title with a short message
+/// would still fit; each field is checked here instead.
+fn check_lengths(title: &str, message: &str) -> Result<()> {
+    require!(title.len() <= TITLE_MAX, JournalError::TitleTooLong);
+    require!(message.len() <= MESSAGE_MAX, JournalError::MessageTooLong);
+    Ok(())
+}
+
+#[error_code]
+pub enum JournalError {
+    #[msg("Title is longer than 32 bytes")]
+    TitleTooLong,
+    #[msg("Message is longer than 1000 bytes")]
+    MessageTooLong,
 }
 
 // instruction to create a new journal entry
@@ -38,12 +57,10 @@ pub mod counter {
 pub struct CreateEntry<'info> {
     #[account(
         init,
-        // Fix: use stable PDA seeds (constant prefix + owner) instead of title.
-        // Title in seeds broke update/delete when title changed; this gives one entry per owner.
-        // For multiple entries per owner, add a stable entry_id (e.g. u64 counter) to seeds instead.
+        // one entry per owner: the address comes from the owner only, so editing the title keeps it.
+        // For several entries per owner, add a stable entry id (e.g. a u64 counter) to the seeds.
         seeds = [b"journal_entry", owner.key().as_ref()],
         bump,
-        // Fix: removed duplicate `payer = owner` — Anchor only needs it once.
         payer = owner,
         space = 8 + JournalEntryState::INIT_SPACE,
     )]
@@ -61,8 +78,8 @@ pub struct UpdateEntry<'info> {
         mut,
         seeds = [b"journal_entry", owner.key().as_ref()],
         bump,
-        // Fix: removed unnecessary `realloc` — InitSpace + max_len already fixes account size.
-        // Fix: enforce stored owner matches signer so only the entry owner can update.
+        // the account is already sized for the longest title and message, so no realloc is needed.
+        // has_one: the owner stored in the entry must be the signer
         has_one = owner,
     )]
     pub journal_entry: Account<'info, JournalEntryState>,
@@ -78,7 +95,7 @@ pub struct DeleteEntry<'info> {
         mut,
         seeds = [b"journal_entry", owner.key().as_ref()],
         bump,
-        // Fix: enforce stored owner matches signer so only the entry owner can delete.
+        // has_one: the owner stored in the entry must be the signer
         has_one = owner,
         close = owner,
     )]
@@ -92,9 +109,11 @@ pub struct DeleteEntry<'info> {
 #[derive(InitSpace)]
 pub struct JournalEntryState {
     pub owner: Pubkey,
-    #[max_len(32)]
+    #[max_len(TITLE_MAX)]
     pub title: String,
-    #[max_len(1000)]
-    // Fix: Rust type names are case-sensitive; `String` not `string`.
+    #[max_len(MESSAGE_MAX)]
     pub message: String,
 }
+
+#[cfg(test)]
+mod tests;
