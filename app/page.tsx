@@ -105,12 +105,12 @@ export default function Home() {
 
               <div className="flex max-w-2xl flex-col gap-3">
                 <p className="text-base leading-relaxed text-foreground/50">
-                  Create, read, update, and delete a personal journal entry stored
-                  on Solana. Each wallet gets one entry in a Program Derived
-                  Address (PDA) — only you can modify it.
+                  Create, read, update, and delete a personal journal entry
+                  stored on Solana. Each wallet gets one entry in a Program
+                  Derived Address (PDA) — only you can modify it.
                 </p>
                 <p className="text-sm leading-relaxed text-foreground/40">
-                  The vault is an{" "}
+                  The journal is an{" "}
                   <a
                     href="https://www.anchor-lang.com/docs/introduction"
                     target="_blank"

@@ -12,34 +12,34 @@ import {
   type SOLANA_ERROR__INSTRUCTION_ERROR__CUSTOM,
   type SolanaError,
 } from "@solana/kit";
-import { VAULT_PROGRAM_ADDRESS } from "../programs";
+import { COUNTER_PROGRAM_ADDRESS } from "../programs";
 
-/** VaultAlreadyExists: Vault already exists */
-export const VAULT_ERROR__VAULT_ALREADY_EXISTS = 0x1770; // 6000
-/** InvalidAmount: Invalid amount */
-export const VAULT_ERROR__INVALID_AMOUNT = 0x1771; // 6001
+/** TitleTooLong: Title is longer than 32 bytes */
+export const COUNTER_ERROR__TITLE_TOO_LONG = 0x1770; // 6000
+/** MessageTooLong: Message is longer than 1000 bytes */
+export const COUNTER_ERROR__MESSAGE_TOO_LONG = 0x1771; // 6001
 
-export type VaultError =
-  | typeof VAULT_ERROR__INVALID_AMOUNT
-  | typeof VAULT_ERROR__VAULT_ALREADY_EXISTS;
+export type CounterError =
+  | typeof COUNTER_ERROR__MESSAGE_TOO_LONG
+  | typeof COUNTER_ERROR__TITLE_TOO_LONG;
 
-let vaultErrorMessages: Record<VaultError, string> | undefined;
+let counterErrorMessages: Record<CounterError, string> | undefined;
 if (process.env.NODE_ENV !== "production") {
-  vaultErrorMessages = {
-    [VAULT_ERROR__INVALID_AMOUNT]: `Invalid amount`,
-    [VAULT_ERROR__VAULT_ALREADY_EXISTS]: `Vault already exists`,
+  counterErrorMessages = {
+    [COUNTER_ERROR__MESSAGE_TOO_LONG]: `Message is longer than 1000 bytes`,
+    [COUNTER_ERROR__TITLE_TOO_LONG]: `Title is longer than 32 bytes`,
   };
 }
 
-export function getVaultErrorMessage(code: VaultError): string {
+export function getCounterErrorMessage(code: CounterError): string {
   if (process.env.NODE_ENV !== "production") {
-    return (vaultErrorMessages as Record<VaultError, string>)[code];
+    return (counterErrorMessages as Record<CounterError, string>)[code];
   }
 
   return "Error message not available in production bundles.";
 }
 
-export function isVaultError<TProgramErrorCode extends VaultError>(
+export function isCounterError<TProgramErrorCode extends CounterError>(
   error: unknown,
   transactionMessage: {
     instructions: Record<number, { programAddress: Address }>;
@@ -50,7 +50,7 @@ export function isVaultError<TProgramErrorCode extends VaultError>(
   return isProgramError<TProgramErrorCode>(
     error,
     transactionMessage,
-    VAULT_PROGRAM_ADDRESS,
+    COUNTER_PROGRAM_ADDRESS,
     code,
   );
 }

@@ -1,13 +1,13 @@
-# Anchor Vault Program
+# Anchor Journal Program
 
-This template includes a simple SOL vault program built with [Anchor](https://www.anchor-lang.com/).
+This workspace holds the journal program, built with [Anchor](https://www.anchor-lang.com/).
 
 ## Pre-deployed Program
 
-The vault program is deployed on **devnet** at:
+The journal program is deployed on **devnet** at:
 
 ```
-F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB
+BCvGiMVtUHoeL8iJ7Hj7PuARpxX1XeQA4MsjDmmYT4FF
 ```
 
 You can interact with it immediately by connecting your wallet to devnet.
@@ -20,21 +20,21 @@ To deploy your own version of the program:
 
 ```bash
 cd anchor
-solana-keygen new -o target/deploy/vault-keypair.json
+solana-keygen new -o target/deploy/counter-keypair.json
 ```
 
 ### 2. Get the new program ID
 
 ```bash
-solana address -k target/deploy/vault-keypair.json
+solana address -k target/deploy/counter-keypair.json
 ```
 
 ### 3. Update the program ID
 
 Update the program ID in these files:
 
-- `anchor/Anchor.toml` - Update `vault = "..."` under `[programs.devnet]`
-- `anchor/programs/vault/src/lib.rs` - Update `declare_id!("...")`
+- `anchor/Anchor.toml` - Update `counter = "..."` under `[programs.devnet]`
+- `anchor/programs/counter/src/lib.rs` - Update `declare_id!("...")`
 
 ### 4. Build and deploy
 
@@ -56,21 +56,22 @@ cd ..
 npm run codama:js
 ```
 
-This updates the generated client code in `app/generated/vault/` with your new program ID.
+This updates the generated client code in `app/generated/counter/` with your new program ID.
 
 ## Program Overview
 
-The vault program allows users to:
+The journal program lets each wallet:
 
-- **Deposit**: Send SOL to a personal vault PDA (Program Derived Address)
-- **Withdraw**: Retrieve all SOL from your vault
+- **create_entry**: store a title (up to 32 bytes) and a message (up to 1000 bytes)
+- **update_entry**: replace both
+- **delete_entry**: close the entry and get its rent back
 
-Each user gets their own vault derived from their wallet address.
+The entry lives at a PDA derived from `journal_entry` and the owner's address, so each wallet has exactly one, and `has_one = owner` stops anyone else from changing it.
 
 ## Testing
 
 Run the Anchor tests:
 
 ```bash
-anchor test --skip-deploy
+anchor build && cargo test
 ```

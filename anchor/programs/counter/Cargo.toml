@@ -1,12 +1,12 @@
 [package]
-name = "vault"
+name = "counter"
 version = "0.1.0"
-description = "A simple SOL vault program"
+description = "An on-chain journal: one entry per wallet, with create, update and delete"
 edition = "2021"
 
 [lib]
 crate-type = ["cdylib", "lib"]
-name = "vault"
+name = "counter"
 
 [features]
 default = []
